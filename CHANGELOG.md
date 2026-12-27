@@ -1,3 +1,13 @@
+# [1.3.0](https://github.com/pulipulichen/obsidian-image-baker/compare/1.2.0...1.3.0) (2026-12-27)
+
+### Bug Fixes
+
+* configure desktop-only save menu item within callback ([#4](https://github.com/pulipulichen/obsidian-image-baker/issues/4)) ([9278ee4](https://github.com/pulipulichen/obsidian-image-baker/commit/9278ee4a5fd0cd00e209097576e577b0b4104b69))
+
+### Features
+
+* save embedded note copies outside the vault ([#4](https://github.com/pulipulichen/obsidian-image-baker/issues/4)) ([52b7dcf](https://github.com/pulipulichen/obsidian-image-baker/commit/52b7dcfa741da9868a7fa9c1f7de71966a519eae))
+
 ## 2026-12-28 — Issue #4
 
 - First Release run [52144864454](https://github.com/pulipulichen/obsidian-image-baker/actions/runs/52144864454) failed during `npm run lint` because the menu item's disabled state was being set on the value returned by `Menu.addItem()`, which is the menu rather than the item. Build and publication were skipped; no release was created. The follow-up moves desktop-only setup into the item callback. Validation of the correction is pending.
