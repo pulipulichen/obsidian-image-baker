@@ -9,6 +9,18 @@ export class TFolder {
 	name = "";
 }
 
+export class FileSystemAdapter {
+	constructor(private readonly basePath = "/vault") {}
+
+	getBasePath(): string {
+		return this.basePath;
+	}
+}
+
+export const Platform = {
+	isDesktopApp: true,
+};
+
 export class TFile {
 	path = "";
 	name = "";

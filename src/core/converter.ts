@@ -240,28 +240,21 @@ async function prepareEmbeds(
 	return { replacementByRaw, sources };
 }
 
-/** Saves a new note using the source note's context for link resolution. */
-export async function saveEmbeddedCopy(
+/** Prepared note content and conversion details for an embedded copy. */
+export interface PreparedEmbeddedCopy {
+	content: string;
+	report: EmbedReport;
+	remaining: number;
+}
+
+/** Builds a non-destructive, self-contained copy of the current note content. */
+export async function prepareEmbeddedCopy(
 	app: App,
 	note: TFile,
-	folder: string,
-	filename: string,
 	settings: ImageBakerSettings,
 	logger: Logger,
 	reencode: Reencoder = canvasReencode,
-): Promise<{ file: TFile; report: EmbedReport; remaining: number }> {
-	const name = filename.trim();
-	if (!name || !name.toLowerCase().endsWith(".md") || name.length <= 3 ||
-		/[\\/:*?"<>|]/.test(name)) {
-		throw new Error("Enter a valid Markdown filename ending in .md.");
-	}
-	if (folder !== "/" && !(app.vault.getAbstractFileByPath(folder) instanceof TFolder)) {
-		throw new Error("The selected folder no longer exists.");
-	}
-	const path = normalizePath(folder === "/" ? name : `${folder}/${name}`);
-	if (path === note.path || app.vault.getAbstractFileByPath(path)) {
-		throw new Error("A file already exists at this path. Choose a different filename.");
-	}
+): Promise<PreparedEmbeddedCopy> {
 	const active = app.workspace.activeEditor;
 	const content = active?.file === note && active.editor
 		? active.editor.getValue()
@@ -286,13 +279,38 @@ export async function saveEmbeddedCopy(
 		start: image.start, end: image.end, text: "",
 	})));
 	const remaining = Array.from(maskCodeRegions(unembedded).matchAll(/!\[\[[^\n]+?\]\]|!\[[^\]\n]*\]\s*\(|<img\b/gi)).length;
-	// Check again after the asynchronous reads. Vault.create also rejects
-	// collisions rather than overwriting a file created in the meantime.
+	return { content: result, report, remaining };
+}
+
+/** Saves an embedded copy inside the vault (kept for existing internal callers). */
+export async function saveEmbeddedCopy(
+	app: App,
+	note: TFile,
+	folder: string,
+	filename: string,
+	settings: ImageBakerSettings,
+	logger: Logger,
+	reencode: Reencoder = canvasReencode,
+): Promise<{ file: TFile; report: EmbedReport; remaining: number }> {
+	const name = filename.trim();
+	if (!name || !name.toLowerCase().endsWith(".md") || name.length <= 3 ||
+		/[\\/:*?"<>|]/.test(name)) {
+		throw new Error("Enter a valid Markdown filename ending in .md.");
+	}
+	if (folder !== "/" && !(app.vault.getAbstractFileByPath(folder) instanceof TFolder)) {
+		throw new Error("The selected folder no longer exists.");
+	}
+	const path = normalizePath(folder === "/" ? name : `${folder}/${name}`);
+	if (path === note.path || app.vault.getAbstractFileByPath(path)) {
+		throw new Error("A file already exists at this path. Choose a different filename.");
+	}
+	const prepared = await prepareEmbeddedCopy(app, note, settings, logger, reencode);
+	// Check again after asynchronous reads. Vault.create also rejects collisions.
 	if (app.vault.getAbstractFileByPath(path)) {
 		throw new Error("A file already exists at this path. Choose a different filename.");
 	}
-	const file = await app.vault.create(path, result);
-	return { file, report, remaining };
+	const file = await app.vault.create(path, prepared.content);
+	return { file, report: prepared.report, remaining: prepared.remaining };
 }
 
 /**

@@ -2,6 +2,7 @@ import type { Extension } from "@codemirror/state";
 import {
 	Menu,
 	Notice,
+	Platform,
 	Plugin,
 	TFile,
 	type Editor,
@@ -38,7 +39,7 @@ import { isImagePath } from "./lib/mime";
 import { normalizeSettings, type ImageBakerSettings } from "./settings";
 import { ImageBakerSettingTab } from "./settings-tab";
 import { BatchModal } from "./ui/batch-modal";
-import { SaveEmbeddedModal } from "./ui/save-embedded-modal";
+import { saveEmbeddedCopyExternally } from "./core/external-save";
 import { IMAGE_LIST_VIEW_TYPE, ImageListView } from "./view";
 
 export default class ImageBakerPlugin extends Plugin {
@@ -194,10 +195,15 @@ export default class ImageBakerPlugin extends Plugin {
 							.setTitle("Extract images in this note")
 							.setIcon("image-down")
 							.onClick(() => void this.runExtract(file)));
-						submenu.addItem((action) => action
+						const saveItem = submenu.addItem((action) => action
 							.setTitle("Save this note with embedded images...")
 							.setIcon("save")
-							.onClick(() => new SaveEmbeddedModal(this.app, this, file).open()));
+							.onClick(() => void this.saveNoteWithEmbeddedImages(file)));
+						if (!Platform.isDesktopApp) {
+							saveItem
+								.setTitle("Save this note with embedded images... (desktop only)")
+								.setDisabled(true);
+						}
 					});
 				}
 			}),
@@ -689,6 +695,33 @@ export default class ImageBakerPlugin extends Plugin {
 			new Notice(formatExtractReport(report));
 		} catch (error) {
 			this.reportFailure("Failed to extract images", error);
+		}
+	}
+
+	private async saveNoteWithEmbeddedImages(file: TFile): Promise<void> {
+		try {
+			const result = await saveEmbeddedCopyExternally(
+				this.app,
+				file,
+				this.settings,
+				this.logger,
+			);
+			if (!result) {
+				return;
+			}
+			const summary = `Saved "${result.filePath}". ${formatEmbedReport(result.report)}`;
+			if (result.remaining > 0 || result.report.skipped > 0 || result.report.failures.length > 0) {
+				new Notice(
+					`${summary} Warning: ${result.remaining} image link(s) remain unembedded (unsupported, external, missing, or too large). The copied note may still depend on those links. ${result.report.failures.join("; ")}`,
+					0,
+				);
+			} else {
+				new Notice(summary);
+			}
+		} catch (error) {
+			this.logger.error("Failed to save note with embedded images", error);
+			const detail = error instanceof Error ? error.message : String(error);
+			new Notice(`Image Baker: ${detail}`, 0);
 		}
 	}
 

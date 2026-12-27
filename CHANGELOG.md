@@ -1,3 +1,7 @@
+## 2026-12-28 — Issue #4
+
+- Use the desktop operating system's native Save As dialog to write embedded note copies to writable paths outside the vault, including mounted storage. Resolve the selected directory before rejecting vault destinations, create outputs exclusively so existing files are never overwritten, preserve source notes and attachments, and disable the action on mobile with a clear desktop-only label.
+
 ## 2026-12-28 — Fork updates (issues #1, #2, #3)
 
 - Disable automatic embedding on paste/drop by default and set the optimized quality default to 100%; keep persisted settings.
