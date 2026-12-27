@@ -195,15 +195,17 @@ export default class ImageBakerPlugin extends Plugin {
 							.setTitle("Extract images in this note")
 							.setIcon("image-down")
 							.onClick(() => void this.runExtract(file)));
-						const saveItem = submenu.addItem((action) => action
-							.setTitle("Save this note with embedded images...")
-							.setIcon("save")
-							.onClick(() => void this.saveNoteWithEmbeddedImages(file)));
-						if (!Platform.isDesktopApp) {
-							saveItem
-								.setTitle("Save this note with embedded images... (desktop only)")
-								.setDisabled(true);
-						}
+						submenu.addItem((action) => {
+							action
+								.setTitle("Save this note with embedded images...")
+								.setIcon("save")
+								.onClick(() => void this.saveNoteWithEmbeddedImages(file));
+							if (!Platform.isDesktopApp) {
+								action
+									.setTitle("Save this note with embedded images... (desktop only)")
+									.setDisabled(true);
+							}
+						});
 					});
 				}
 			}),

@@ -1,5 +1,6 @@
 ## 2026-12-28 — Issue #4
 
+- First Release run [52144864454](https://github.com/pulipulichen/obsidian-image-baker/actions/runs/52144864454) failed during `npm run lint` because the menu item's disabled state was being set on the value returned by `Menu.addItem()`, which is the menu rather than the item. Build and publication were skipped; no release was created. The follow-up moves desktop-only setup into the item callback. Validation of the correction is pending.
 - Use the desktop operating system's native Save As dialog to write embedded note copies to writable paths outside the vault, including mounted storage. Resolve the selected directory before rejecting vault destinations, create outputs exclusively so existing files are never overwritten, preserve source notes and attachments, and disable the action on mobile with a clear desktop-only label.
 
 ## 2026-12-28 — Fork updates (issues #1, #2, #3)
