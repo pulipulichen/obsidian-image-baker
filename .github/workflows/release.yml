@@ -14,13 +14,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-brat
   cancel-in-progress: false
 
 jobs:
   build-and-release:
     name: Build and release
-    runs-on: self-hosted  # ubuntu-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
@@ -53,7 +53,7 @@ jobs:
 
       # Signed provenance for the two build outputs, so anyone can check a
       # download really came from this workflow: `gh attestation verify
-      # main.js --repo bartekmp/obsidian-image-baker`. manifest.json is not
+      # main.js --repo pulipulichen/obsidian-image-baker`. manifest.json is not
       # covered: semantic-release rewrites its version below, so its digest
       # here is not the one that gets published.
       - name: Attest build provenance

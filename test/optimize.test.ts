@@ -61,7 +61,7 @@ describe("optimizeImage", () => {
 			bytes,
 			"image/png",
 			"image/jpeg",
-			0.75,
+			1,
 			0,
 		);
 	});
