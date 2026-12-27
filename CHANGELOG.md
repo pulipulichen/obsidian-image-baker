@@ -1,3 +1,10 @@
+## 2026-12-28 — Fork updates (issues #1, #2, #3)
+
+- Disable automatic embedding on paste/drop by default and set the optimized quality default to 100%; keep persisted settings.
+- Group the note's file-explorer actions under Image tools and add a non-destructive Save with embedded images dialog with destination and collision validation.
+- Add regression tests for settings, submenu, and non-destructive copies.
+- Release workflow: preserve the existing semantic-release flow and exact BRAT assets, add manual dispatch, allow the job token when no RELEASE_TOKEN is configured, and seed the inherited 1.1.3 baseline only for this untagged fork. No previous fork releases or workflow runs were found. Build and release verification pending CI.
+
 ## [1.1.3](https://github.com/bartekmp/obsidian-image-baker/compare/1.1.2...1.1.3) (2026-11-24)
 
 

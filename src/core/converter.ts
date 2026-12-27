@@ -20,6 +20,7 @@ import {
 	findEmbeddedImages,
 	findImageFileLinks,
 	imageLinkTarget,
+	maskCodeRegions,
 	type EmbeddedImage,
 	type ImageFileLink,
 } from "../lib/markdown";
@@ -161,27 +162,16 @@ async function extractionPath(
 	return availableAttachmentPath(app, filename, note);
 }
 
-/**
- * Converts image file links in a note into inline Base64 embeds.
- * When `only` is given, just those links are converted.
- */
-export async function embedImages(
+/** Prepare replacements without changing the note or its attachments. */
+async function prepareEmbeds(
 	app: App,
 	note: TFile,
+	links: ImageFileLink[],
 	settings: ImageBakerSettings,
 	logger: Logger,
-	only?: ImageFileLink | readonly ImageFileLink[],
-	reencode: Reencoder = canvasReencode,
-): Promise<EmbedReport> {
-	const report: EmbedReport = {
-		embedded: 0,
-		skipped: 0,
-		deleted: 0,
-		failures: [],
-	};
-	const requested = asArray(only);
-	const content = await app.vault.read(note);
-	const links = requested ?? findImageFileLinks(content);
+	report: EmbedReport,
+	reencode: Reencoder,
+): Promise<{ replacementByRaw: Map<string, string>; sources: Map<string, TFile> }> {
 	const replacementByRaw = new Map<string, string>();
 	const sources = new Map<string, TFile>();
 
@@ -246,6 +236,89 @@ export async function embedImages(
 			logger.error(`Failed to read "${file.path}"`, error);
 		}
 	}
+
+	return { replacementByRaw, sources };
+}
+
+/** Saves a new note using the source note's context for link resolution. */
+export async function saveEmbeddedCopy(
+	app: App,
+	note: TFile,
+	folder: string,
+	filename: string,
+	settings: ImageBakerSettings,
+	logger: Logger,
+	reencode: Reencoder = canvasReencode,
+): Promise<{ file: TFile; report: EmbedReport; remaining: number }> {
+	const name = filename.trim();
+	if (!name || !name.toLowerCase().endsWith(".md") || name.length <= 3 ||
+		/[\\/:*?"<>|]/.test(name)) {
+		throw new Error("Enter a valid Markdown filename ending in .md.");
+	}
+	if (folder !== "/" && !(app.vault.getAbstractFileByPath(folder) instanceof TFolder)) {
+		throw new Error("The selected folder no longer exists.");
+	}
+	const path = normalizePath(folder === "/" ? name : `${folder}/${name}`);
+	if (path === note.path || app.vault.getAbstractFileByPath(path)) {
+		throw new Error("A file already exists at this path. Choose a different filename.");
+	}
+	const active = app.workspace.activeEditor;
+	const content = active?.file === note && active.editor
+		? active.editor.getValue()
+		: await app.vault.read(note);
+	const links = findImageFileLinks(content);
+	const report: EmbedReport = { embedded: 0, skipped: 0, deleted: 0, failures: [] };
+	const { replacementByRaw } = await prepareEmbeds(
+		app, note, links, settings, logger, report, reencode,
+	);
+	const converted = links.filter((link) => replacementByRaw.has(link.raw));
+	const result = applyReplacements(content, converted.map((link) => ({
+		start: link.start,
+		end: link.end,
+		text: replacementByRaw.get(link.raw) ?? link.raw,
+	})));
+	report.embedded = converted.length;
+	// Detect remaining Markdown image syntax and wiki embeds, including
+	// formats the converter does not support and external image URLs.
+	// Wiki embeds may include non-image attachments or transcluded notes.
+	const existing = findEmbeddedImages(result);
+	const unembedded = applyReplacements(result, existing.map((image) => ({
+		start: image.start, end: image.end, text: "",
+	})));
+	const remaining = Array.from(maskCodeRegions(unembedded).matchAll(/!\[\[[^\n]+?\]\]|!\[[^\]\n]*\]\s*\(|<img\b/gi)).length;
+	// Check again after the asynchronous reads. Vault.create also rejects
+	// collisions rather than overwriting a file created in the meantime.
+	if (app.vault.getAbstractFileByPath(path)) {
+		throw new Error("A file already exists at this path. Choose a different filename.");
+	}
+	const file = await app.vault.create(path, result);
+	return { file, report, remaining };
+}
+
+/**
+ * Converts image file links in a note into inline Base64 embeds.
+ * When `only` is given, just those links are converted.
+ */
+export async function embedImages(
+	app: App,
+	note: TFile,
+	settings: ImageBakerSettings,
+	logger: Logger,
+	only?: ImageFileLink | readonly ImageFileLink[],
+	reencode: Reencoder = canvasReencode,
+): Promise<EmbedReport> {
+	const report: EmbedReport = {
+		embedded: 0,
+		skipped: 0,
+		deleted: 0,
+		failures: [],
+	};
+	const requested = asArray(only);
+	const content = await app.vault.read(note);
+	const links = requested ?? findImageFileLinks(content);
+	const { replacementByRaw, sources } = await prepareEmbeds(
+		app, note, links, settings, logger, report, reencode,
+	);
 
 	if (replacementByRaw.size > 0) {
 		await app.vault.process(note, (data) => {

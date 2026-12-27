@@ -388,6 +388,12 @@ export class Setting {
 }
 
 export class MenuItem {
+	submenu: Menu | null = null;
+
+	setSubmenu(): Menu {
+		this.submenu = new Menu();
+		return this.submenu;
+	}
 	title = "";
 	icon = "";
 	section = "";

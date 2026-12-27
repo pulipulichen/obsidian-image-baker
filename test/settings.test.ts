@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../src/settings";
 
 describe("normalizeSettings", () => {
+	it("defaults to manual embedding and full quality while preserving saved preferences", () => {
+		expect(normalizeSettings(null)).toMatchObject({ embedOnPaste: false, embedOnDrop: false, optimizeQuality: 100 });
+		expect(normalizeSettings({ embedOnPaste: true, embedOnDrop: true, optimizeQuality: 75 })).toMatchObject({ embedOnPaste: true, embedOnDrop: true, optimizeQuality: 75 });
+	});
 	it("returns defaults for missing data", () => {
 		expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
 		expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);

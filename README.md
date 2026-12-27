@@ -32,7 +32,7 @@ where you started. Try it on one note or convert a whole vault, with a dry-run p
 
 ### Getting images in
 
-- **Paste or drag & drop** an image and it is baked straight into the note — no attachment file
+- **Paste or drag & drop** an image (when enabled in settings) and it is baked straight into the note — no attachment file
   is ever created. Dropped files keep their real name; pasted screenshots get a clean
   `<note name> <timestamp>.png` name. Anything that isn't a supported image within the size
   limit is left to Obsidian's normal handling.
@@ -53,7 +53,7 @@ where you started. Try it on one note or convert a whole vault, with a dry-run p
 
 - **Right-click works everywhere**: a rendered image in the note (extract / copy / reset size /
   delete), an image link in source mode, an image file in the file explorer (*Embed image into
-  notes that use it*), or a note in the file explorer (embed/extract all of its images).
+  notes that use it*), or a note in the file explorer (the **Image tools** submenu offers embed, extract, and save a new embedded copy).
 - **Click an image, run a command**: *Embed / Extract / Copy selected image* act on the image
   you clicked or the link under your cursor.
 - **Collapsed embed data** — the editor folds the long Base64 text behind a small
@@ -155,3 +155,7 @@ The TypeScript source code in this repository is mainly generated with the LLM a
 ## License
 
 [MIT](LICENSE)
+
+### Save a self-contained copy
+
+Right-click a Markdown note in the file explorer, choose **Image tools → Save this note with embedded images...**, then select an existing vault folder and filename. The default is the source folder and `<note>_embed.md`. The source note and its attachments remain untouched, existing inline Base64 images are preserved, and collisions are rejected. Unconverted links produce a warning. New installations default to paste/drop disabled and optimization quality 100%; saved settings remain unchanged.

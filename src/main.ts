@@ -38,6 +38,7 @@ import { isImagePath } from "./lib/mime";
 import { normalizeSettings, type ImageBakerSettings } from "./settings";
 import { ImageBakerSettingTab } from "./settings-tab";
 import { BatchModal } from "./ui/batch-modal";
+import { SaveEmbeddedModal } from "./ui/save-embedded-modal";
 import { IMAGE_LIST_VIEW_TYPE, ImageListView } from "./view";
 
 export default class ImageBakerPlugin extends Plugin {
@@ -181,20 +182,23 @@ export default class ImageBakerPlugin extends Plugin {
 							.onClick(() => void this.embedFileEverywhere(file)),
 					);
 				} else if (file.extension === "md") {
-					menu.addItem((item) =>
-						item
-							.setSection("action")
+					menu.addItem((item) => {
+						item.setSection("action").setTitle("Image tools").setIcon("images");
+						// Obsidian exposes the native submenu at runtime.
+						const submenu = (item as typeof item & { setSubmenu: () => Menu }).setSubmenu();
+						submenu.addItem((action) => action
 							.setTitle("Embed images in this note")
 							.setIcon("image-plus")
-							.onClick(() => void this.runEmbed(file)),
-					);
-					menu.addItem((item) =>
-						item
-							.setSection("action")
+							.onClick(() => void this.runEmbed(file)));
+						submenu.addItem((action) => action
 							.setTitle("Extract images in this note")
 							.setIcon("image-down")
-							.onClick(() => void this.runExtract(file)),
-					);
+							.onClick(() => void this.runExtract(file)));
+						submenu.addItem((action) => action
+							.setTitle("Save this note with embedded images...")
+							.setIcon("save")
+							.onClick(() => new SaveEmbeddedModal(this.app, this, file).open()));
+					});
 				}
 			}),
 		);

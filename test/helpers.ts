@@ -87,6 +87,17 @@ export class FakeVault {
 		return Promise.resolve(next);
 	}
 
+	create(path: string, content: string): Promise<TFile> {
+		if (this.getAbstractFileByPath(path)) {
+			return Promise.reject(new Error(`File already exists: ${path}`));
+		}
+		return Promise.resolve(this.addNote(path, content));
+	}
+
+	getAllLoadedFiles(): (TFile | TFolder)[] {
+		return [...this.files.values(), ...this.folders.values()];
+	}
+
 	createBinary(path: string, data: ArrayBuffer): Promise<TFile> {
 		if (this.files.has(path)) {
 			return Promise.reject(new Error(`File already exists: ${path}`));

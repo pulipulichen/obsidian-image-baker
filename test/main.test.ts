@@ -400,6 +400,7 @@ describe("ImageBakerPlugin", () => {
 	}
 
 	it("bakes a pasted screenshot directly into the note", async () => {
+		plugin.settings.embedOnPaste = true;
 		const note = app.vault.addNote("Trip.md", "");
 		const editor = new FakeEditor("");
 		const file = new File([sampleBytes(16)], "image.png", { type: "image/png" });
@@ -417,6 +418,7 @@ describe("ImageBakerPlugin", () => {
 	});
 
 	it("pasting into a folder note records the folder, so extraction returns there", async () => {
+		plugin.settings.embedOnPaste = true;
 		const note = app.vault.addNote("journal/Trip.md", "");
 		const editor = new FakeEditor("");
 		const file = new File([sampleBytes(16)], "image.png", { type: "image/png" });
@@ -442,6 +444,7 @@ describe("ImageBakerPlugin", () => {
 	});
 
 	it("keeps the original name of dropped image files", async () => {
+		plugin.settings.embedOnDrop = true;
 		const note = app.vault.addNote("Trip.md", "");
 		const editor = new FakeEditor("");
 		const file = new File([sampleBytes(16)], "diagram.png", { type: "image/png" });
@@ -469,6 +472,8 @@ describe("ImageBakerPlugin", () => {
 	});
 
 	it("leaves non-image and oversized transfers to Obsidian", async () => {
+		plugin.settings.embedOnPaste = true;
+		plugin.settings.embedOnDrop = true;
 		plugin.settings.maxEmbedFileSizeKB = 1;
 		plugin.logger.setLevel("off");
 		const note = app.vault.addNote("Trip.md", "");
@@ -507,9 +512,11 @@ describe("ImageBakerPlugin", () => {
 		]);
 		// Grouped with the copy/open actions, not after "Delete".
 		expect(imageMenu.items[0]?.section).toBe("action");
-		expect(noteMenu.items.map((item) => item.title)).toEqual([
+		expect(noteMenu.items.map((item) => item.title)).toEqual(["Image tools"]);
+		expect(noteMenu.items[0]?.submenu?.items.map((item) => item.title)).toEqual([
 			"Embed images in this note",
 			"Extract images in this note",
+			"Save this note with embedded images...",
 		]);
 		expect(pdfMenu.items).toHaveLength(0);
 	});
@@ -523,7 +530,7 @@ describe("ImageBakerPlugin", () => {
 
 		const menu = new MockMenu();
 		handler(menu, note);
-		menu.items[0]?.clickHandler?.();
+		menu.items[0]?.submenu?.items[0]?.clickHandler?.();
 		await flushPromises();
 
 		expect(app.vault.contents.get("One.md")).toContain("data:image/png;base64,");
@@ -540,7 +547,7 @@ describe("ImageBakerPlugin", () => {
 
 		const menu = new MockMenu();
 		handler(menu, note);
-		menu.items[1]?.clickHandler?.();
+		menu.items[0]?.submenu?.items[1]?.clickHandler?.();
 		await flushPromises();
 
 		expect(app.vault.contents.get("One.md")).toBe("![[photo.png]]");

@@ -30,14 +30,14 @@ export interface ImageBakerSettings {
 export const DEFAULT_SETTINGS: ImageBakerSettings = {
 	logLevel: "warn",
 	foldEmbeds: true,
-	embedOnPaste: true,
-	embedOnDrop: true,
+	embedOnPaste: false,
+	embedOnDrop: false,
 	deleteSourceFiles: true,
 	linkStyle: "wiki",
 	maxEmbedFileSizeKB: 1024,
 	optimizeImages: false,
 	optimizeFormat: "webp",
-	optimizeQuality: 75,
+	optimizeQuality: 100,
 	optimizeMaxWidth: 0,
 };
 
